@@ -84,8 +84,8 @@ in
     inputs.antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-cli
     # inputs.antigravity-nix.packages.${pkgs.stdenv.hostPlatform.system}.google-antigravity-ide
 
-    claude-code
-    codex
+    # claude-code
+    # codex
 
     telegram-desktop
 
@@ -323,8 +323,8 @@ in
     uv
 
     tailscale
-    flutter
-    dart-bin
+    # flutter
+    # dart-bin
 
     #camera
     guvcview
