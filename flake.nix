@@ -56,7 +56,10 @@
 
     catppuccin = {
       url = "github:catppuccin/nix";
-      inputs.nixpkgs.follows = "nixpkgs";
+      # Do NOT follow our nixpkgs: catppuccin.cachix.org only contains builds
+      # made against catppuccin's own pinned nixpkgs. Following ours changes
+      # the whiskers/theme derivations and forces a from-source Rust build
+      # (whiskers) on every nixpkgs bump.
     };
 
     hyprmod-src = {
