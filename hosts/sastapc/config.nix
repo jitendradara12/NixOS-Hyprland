@@ -6,9 +6,15 @@
   host,
   username,
   options,
+  config,
   ...
 }: let
   inherit (import ./variables.nix) keyboardLayout;
+
+  # Stock appimage-run is missing libzstd, which NectarLink links against.
+  appimageRun = pkgs.appimage-run.override {
+    extraPkgs = p: [p.zstd];
+  };
 in {
   imports = [
     ./hardware.nix
@@ -31,6 +37,13 @@ in {
       "nowatchdog"
       "modprobe.blacklist=iTCO_wdt" # watchdog for Intel
     ];
+
+    # Virtual camera for NectarLink's phone-as-webcam feature
+    kernelModules = ["v4l2loopback"];
+    extraModulePackages = [config.boot.kernelPackages.v4l2loopback];
+    extraModprobeConfig = ''
+      options v4l2loopback exclusive_caps=1 card_label="NectarLink Webcam"
+    '';
 
     initrd = {
       availableKernelModules = [
@@ -80,7 +93,7 @@ in {
     # Appimage Support
     binfmt.registrations.appimage = {
       wrapInterpreterInShell = false;
-      interpreter = "${pkgs.appimage-run}/bin/appimage-run";
+      interpreter = "${appimageRun}/bin/appimage-run";
       recognitionType = "magic";
       offset = 0;
       mask = ''\xff\xff\xff\xff\x00\x00\x00\x00\xff\xff\xff'';

@@ -1,6 +1,8 @@
-{ pkgs, username, ... }:
-
 {
+  pkgs,
+  username,
+  ...
+}: {
   users = {
     mutableUsers = true;
     users."${username}" = {
@@ -12,6 +14,7 @@
         "video"
         "audio"
         "postgres"
+        "uinput"
       ];
       shell = pkgs.zsh;
     };
@@ -19,7 +22,7 @@
   };
 
   # Make sure zsh is registered as a system shell
-  environment.shells = with pkgs; [ zsh ];
+  environment.shells = with pkgs; [zsh];
 
   # Enable vi editing mode by default for interactive shells
   environment.interactiveShellInit = ''

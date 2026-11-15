@@ -117,11 +117,13 @@
           }
         else
           null;
+      opencodeBinPkg = pkgs.callPackage ./pkgs/opencode-bin.nix { };
     in
     {
       packages.${system} = pkgs.lib.filterAttrs (_: v: v != null) {
         waybar-weather = waybarWeatherPkg;
         hyprmod = hyprmodPkg;
+        opencode-bin = opencodeBinPkg;
       };
       nixosConfigurations = {
         "${host}" = nixpkgs.lib.nixosSystem rec {
@@ -130,7 +132,7 @@
             inherit inputs;
             inherit username;
             inherit host;
-            customPkgs = { inherit hyprmodPkg; };
+            customPkgs = { inherit hyprmodPkg opencodeBinPkg; };
           };
           modules = [
             ./hosts/${host}/config.nix
@@ -151,7 +153,9 @@
             {
               home-manager.useGlobalPkgs = true;
               home-manager.useUserPackages = true;
-              home-manager.backupFileExtension = "hm-bak";
+              home-manager.backupCommand = toString (pkgs.writeShellScript "home-manager-backup" ''
+                exec ${pkgs.coreutils}/bin/mv --backup=numbered -- "$1" "$1.hm-bak"
+              '');
 
               # Ensure HM modules can access flake inputs (e.g., inputs.nixvim)
               home-manager.extraSpecialArgs = {

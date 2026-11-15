@@ -246,11 +246,17 @@ in
     ctop # container top
     erdtree # great tree util run: erd
     frogmouth # cli markdown renderer A
-    lstr # another tree util
+    (lstr.overrideAttrs (old: {
+      buildInputs = (old.buildInputs or [ ]) ++ [ libgit2 zlib ];
+    })) # another tree util
     lolcat
     lsd # ls replacement util
     macchina # fetch tool
-    mcat # show images in terminal
+    (mcat.override {
+      mcat-unwrapped = mcat-unwrapped.overrideAttrs {
+        dontCargoUseSystemLibs = true;
+      };
+    }) # show images in terminal
     mdcat # Markdown tool
     parallel-disk-usage # fast disk space tool run: pdu
     pik # Interactive process killer
@@ -272,7 +278,7 @@ in
     zoxide
 
     # CLI tools
-    opencode
+    customPkgs.opencodeBinPkg
     os-prober
 
     # Hardware related
