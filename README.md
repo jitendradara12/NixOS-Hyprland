@@ -8,3 +8,4 @@ clean:
 ```
 nh clean all
 ```
+forked from: https://github.com/LinuxBeginnings/NixOS-Hyprland
