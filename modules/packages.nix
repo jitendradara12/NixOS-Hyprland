@@ -259,7 +259,10 @@ in
     erdtree # great tree util run: erd
     frogmouth # cli markdown renderer A
     (lstr.overrideAttrs (old: {
-      buildInputs = (old.buildInputs or [ ]) ++ [ libgit2 zlib ];
+      buildInputs = (old.buildInputs or [ ]) ++ [
+        libgit2
+        zlib
+      ];
     })) # another tree util
     lolcat
     lsd # ls replacement util
@@ -338,7 +341,8 @@ in
 
     #zed (just for ai)
     # zed #this is not the zed we know
-    zed-editor
+    # zed-editor
+
     kaggle
     #python package manager: uv
     uv
