@@ -62,6 +62,11 @@
       # (whiskers) on every nixpkgs bump.
     };
 
+    llm-agents = {
+      url = "github:numtide/llm-agents.nix";
+      # Do NOT follow our nixpkgs so builds hit https://cache.numtide.com.
+    };
+
     hyprmod-src = {
       url = "github:BlueManCZ/hyprmod";
       flake = false;
@@ -117,13 +122,24 @@
           }
         else
           null;
-      opencodeBinPkg = pkgs.callPackage ./pkgs/opencode-bin.nix { };
+      opencode2Pkg = inputs.llm-agents.packages.${system}.opencode2;
+      opencodePkg =
+        pkgs.runCommand "opencode-${opencode2Pkg.version}"
+          {
+            meta = opencode2Pkg.meta // {
+              mainProgram = "opencode";
+            };
+          }
+          ''
+            mkdir -p $out/bin
+            ln -s ${opencode2Pkg}/bin/opencode2 $out/bin/opencode
+          '';
     in
     {
       packages.${system} = pkgs.lib.filterAttrs (_: v: v != null) {
         waybar-weather = waybarWeatherPkg;
         hyprmod = hyprmodPkg;
-        opencode-bin = opencodeBinPkg;
+        opencode = opencodePkg;
       };
       nixosConfigurations = {
         "${host}" = nixpkgs.lib.nixosSystem rec {
@@ -132,7 +148,7 @@
             inherit inputs;
             inherit username;
             inherit host;
-            customPkgs = { inherit hyprmodPkg opencodeBinPkg; };
+            customPkgs = { inherit hyprmodPkg opencodePkg; };
           };
           modules = [
             ./hosts/${host}/config.nix

@@ -14,6 +14,17 @@
 }:
 let
   waybarPkg = pkgs.waybar;
+  # Android SDK pinned to the app's compileSdk (see variables.gradle)
+  androidSdk =
+    (pkgs.androidenv.composeAndroidPackages {
+      platformVersions = [ "36" ];
+      buildToolsVersions = [ "36.0.0" ];
+      includeEmulator = false;
+      includeSystemImages = false;
+      # Not needed for this Capacitor app; defaults pull ~1GB of legacy tools + JDK8
+      includeCmake = false;
+      toolsVersion = null;
+    }).androidsdk;
 in
 {
   services.power-profiles-daemon.enable = true;
@@ -50,6 +61,7 @@ in
     };
   };
   nixpkgs.config.allowUnfree = true;
+  nixpkgs.config.android_sdk.accept_license = true;
 
   systemd.user.services.polkit-agent =
     let
@@ -278,7 +290,7 @@ in
     zoxide
 
     # CLI tools
-    customPkgs.opencodeBinPkg
+    customPkgs.opencodePkg
     os-prober
 
     # Hardware related
@@ -307,6 +319,9 @@ in
     lua-language-server
     stylua
     nh
+    jdk21
+    androidSdk
+    android-tools # adb / fastboot
 
     # Internet
     #  discord  # Move to host pkgs
@@ -340,5 +355,8 @@ in
   environment.variables = {
     JAKOS_NIXOS_VERSION = "0.3.3";
     JAKOS = "true";
+    JAVA_HOME = "${pkgs.jdk21}";
+    ANDROID_HOME = "${androidSdk}/libexec/android-sdk";
+    ANDROID_SDK_ROOT = "${androidSdk}/libexec/android-sdk";
   };
 }
