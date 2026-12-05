@@ -32,16 +32,6 @@
     # Replacement for SWWW - which is archived
     awww.url = "git+https://codeberg.org/LGFae/awww";
 
-    antigravity-cli-repo = {
-      url = "github:Hy4ri/antigravity-flake";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
-    antigravity-nix = {
-      url = "github:jacopone/antigravity-nix";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     waybar = {
       url = "github:alexays/waybar";
       inputs.nixpkgs.follows = "nixpkgs";
