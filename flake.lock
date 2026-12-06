@@ -226,11 +226,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1793706014,
-        "narHash": "sha256-NvWtzB7I/2CnPWrGxJK1fzMLcuNH0JV/uwPuXQml+hE=",
+        "lastModified": 1796580449,
+        "narHash": "sha256-r/jFFIRMNj31PTUWmJVO71esaMYL55nSXoLQj4SThbw=",
         "owner": "jitendradara12",
         "repo": "goodix-5e0a",
-        "rev": "9a6a93e7d5607768b745bd4dc561a2928976d1a0",
+        "rev": "249ec8d35dafdb783c1b95b51f51fe6845d9c06b",
         "type": "github"
       },
       "original": {
