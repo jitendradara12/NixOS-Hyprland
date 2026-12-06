@@ -95,12 +95,13 @@ in
     inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-hub
     inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-cli
     inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codex
+
     # inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.chatgpt
+
     # Override providerPackages so it doesn't pull unused claude-code/cursor-agent/grok/opencode v1;
-    # codex and opencode are already in system PATH.
-    (inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.t3code.override {
-      providerPackages = [ ];
-    }).desktop
+    # (inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.t3code.override {
+    #   providerPackages = [ ];
+    # }).desktop
 
     # inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code
 
