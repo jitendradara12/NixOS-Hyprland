@@ -95,7 +95,7 @@ in
     inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-hub
     inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.antigravity-cli
     inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.codex
-    inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.chatgpt
+    # inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.chatgpt
     # Override providerPackages so it doesn't pull unused claude-code/cursor-agent/grok/opencode v1;
     # codex and opencode are already in system PATH.
     (inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.t3code.override {
@@ -221,13 +221,14 @@ in
     qt5.qtdeclarative
     qt5.qtquickcontrols2
     (mpv.override { scripts = [ mpvScripts.mpris ]; }) # with tray
-    nvtopPackages.intel
+    nvtop
     openssl # required by Rainbow borders
     pciutils
     intel-gpu-tools # For monitoring Intel Iris Xe GPU
     networkmanagerapplet
     pamixer
     pavucontrol
+    pipewire.jack # pw-jack wrapper
     pulseaudio
     playerctl
     rsync
