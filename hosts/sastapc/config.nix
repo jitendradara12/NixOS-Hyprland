@@ -15,6 +15,84 @@
   appimageRun = pkgs.appimage-run.override {
     extraPkgs = p: [p.zstd];
   };
+
+  # Realme Book (CloudProXXXX, ALC269VB) UCM2 override:
+  # - Replaces confusing fallback "Stereo Microphone" (Mic2) with "Headset Microphone"
+  # - Couples headset mic availability to Headphone Jack (0x21), since 0x18 uses NO_PRESENCE
+  # - Enables Capture Switch/Volume and Headset Mic Boost Volume (+24 dB)
+  hiFiRealme = pkgs.writeText "HiFi-realme-cloudpro.conf" ''
+    Include.base.File "/Intel/sof-hda-dsp/HiFi.conf"
+
+    If.no_input_source {
+      Condition {
+        Type ControlExists
+        Control "name='Input Source'"
+      }
+      False {
+        RemoveDevice."Mic2" "Mic2"
+        SectionDevice."Headset" {
+          Comment "Headset Microphone"
+
+          If.hs_boost {
+            Condition {
+              Type ControlExists
+              Control "name='Headset Mic Boost Volume'"
+            }
+            True {
+              EnableSequence [
+                cset "name='Capture Switch' on"
+                cset "name='Capture Volume' 31"
+                cset "name='Headset Mic Boost Volume' 2"
+              ]
+              Value.CaptureMasterElem "Headset Mic Boost"
+            }
+            False.If.mic_boost {
+              Condition {
+                Type ControlExists
+                Control "name='Mic Boost Volume'"
+              }
+              True {
+                EnableSequence [
+                  cset "name='Capture Switch' on"
+                  cset "name='Capture Volume' 31"
+                  cset "name='Mic Boost Volume' 2"
+                ]
+                Value.CaptureMasterElem "Mic Boost"
+              }
+              False {
+                EnableSequence [
+                  cset "name='Capture Switch' on"
+                  cset "name='Capture Volume' 31"
+                ]
+              }
+            }
+          }
+
+          Value {
+            CapturePriority 200
+            CapturePCM "hw:''${CardId}"
+            CaptureMixerElem "Capture"
+            CaptureVolume "Capture Volume"
+            CaptureSwitch "Capture Switch"
+            JackControl "Headphone Jack"
+          }
+        }
+      }
+    }
+  '';
+
+  ucm2Realme = pkgs.runCommand "alsa-ucm-conf-realme" {} ''
+    mkdir -p $out
+    cp -a ${pkgs.alsa-ucm-conf}/share/alsa/ucm2/. $out/
+    chmod -R u+w $out
+
+    cp ${hiFiRealme} $out/Intel/sof-hda-dsp/HiFi-realme-cloudpro.conf
+    cp $out/Intel/sof-hda-dsp/sof-hda-dsp.conf $out/Intel/sof-hda-dsp/realme-CloudProXXXX-MP-CloudPro.conf
+    substituteInPlace $out/Intel/sof-hda-dsp/realme-CloudProXXXX-MP-CloudPro.conf \
+      --replace-fail '"/Intel/sof-hda-dsp/HiFi.conf"' '"/Intel/sof-hda-dsp/HiFi-realme-cloudpro.conf"'
+    ln -s ../../Intel/sof-hda-dsp/realme-CloudProXXXX-MP-CloudPro.conf \
+      $out/conf.d/sof-hda-dsp/realme-CloudProXXXX-MP-CloudPro.conf
+  '';
 in {
   imports = [
     ./hardware.nix
@@ -43,6 +121,8 @@ in {
     extraModulePackages = [config.boot.kernelPackages.v4l2loopback];
     extraModprobeConfig = ''
       options v4l2loopback exclusive_caps=1 card_label="NectarLink Webcam"
+      # Enable 3.5mm headset microphone on pin 0x18 (ALC269VB, Realme CloudProXXXX)
+      options snd_sof_intel_hda_generic hda_model=sony-nomic
     '';
 
     initrd = {
@@ -169,7 +249,79 @@ in {
       alsa.enable = true;
       alsa.support32Bit = true;
       pulse.enable = true;
-      wireplumber.enable = true;
+      wireplumber = {
+        enable = true;
+        extraScripts."default-nodes/ignore-sink-default-source.lua" = ''
+          local log = Log.open_topic ("s-default-nodes")
+
+          SimpleEventHook {
+            name = "default-nodes/ignore-sink-default-source",
+            after = {
+              "default-nodes/find-selected-default-node",
+              "default-nodes/find-stored-default-node",
+            },
+            before = "default-nodes/find-best-default-node",
+            interests = {
+              EventInterest {
+                Constraint { "event.type", "=", "select-default-node" },
+              },
+            },
+            execute = function (event)
+              local props = event:get_properties ()
+              if props ["default-node.type"] ~= "audio.source" then
+                return
+              end
+
+              local selected_node = event:get_data ("selected-node")
+              if not selected_node then
+                return
+              end
+
+              local available_nodes = event:get_data ("available-nodes")
+              available_nodes = available_nodes and available_nodes:parse ()
+              if not available_nodes then
+                return
+              end
+
+              local selected_is_sink = false
+              local has_real_source = false
+              for _, node_props in ipairs (available_nodes) do
+                local mc = node_props ["media.class"]
+                if mc ~= "Audio/Sink" then
+                  has_real_source = true
+                end
+                if node_props ["node.name"] == selected_node and mc == "Audio/Sink" then
+                  selected_is_sink = true
+                end
+              end
+
+              if selected_is_sink and has_real_source then
+                log:info ("ignoring monitor/sink node " .. tostring (selected_node) .. " as default audio.source")
+                event:set_data ("selected-node", nil)
+                event:set_data ("selected-node-priority", 0)
+                event:set_data ("selected-route-priority", 0)
+              end
+            end
+          }:register ()
+        '';
+        extraConfig."50-realme-audio" = {
+          "wireplumber.components" = [
+            {
+              name = "default-nodes/ignore-sink-default-source.lua";
+              type = "script/lua";
+              # Do not include "monitor" in provides; WirePlumber's built-in
+              # provides="~monitor.*" rule adds after=[support.standard-event-source],
+              # colliding with provides="~hooks.*" before=[support.standard-event-source].
+              provides = "hooks.default-nodes.ignore-sink-source";
+            }
+          ];
+          "wireplumber.profiles" = {
+            main = {
+              "hooks.default-nodes.ignore-sink-source" = "required";
+            };
+          };
+        };
+      };
     };
 
     udev.enable = true;
@@ -354,6 +506,10 @@ in {
   environment.sessionVariables.NIXOS_OZONE_WL = "1";
   # For Hyprland QT Support
   environment.sessionVariables.QML_IMPORT_PATH = "${pkgs.hyprland-qt-support}/lib/qt-6/qml";
+  # Card-scoped UCM2 override for Realme CloudProXXXX (ALC269VB headset mic + boost)
+  environment.sessionVariables.ALSA_CONFIG_UCM2 = "${ucm2Realme}";
+  systemd.user.services.wireplumber.environment.ALSA_CONFIG_UCM2 = "${ucm2Realme}";
+  systemd.user.services.pipewire.environment.ALSA_CONFIG_UCM2 = "${ucm2Realme}";
 
   # Enable nix-ld to run unpatched dynamic binaries (critical for Mason/VS Code LSPs)
   programs.nix-ld.enable = true;
