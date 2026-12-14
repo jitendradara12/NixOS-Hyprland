@@ -33,9 +33,11 @@
     pkgs.pyprland # Plugins/extensions for Hyprland layouts
 
     # --- Applications & Media ---
+    pkgs.filezilla # FTP/SFTP client
     pkgs.gimp # Image editor
     pkgs.obs-studio # Screen recorder/streamer
     pkgs.qbittorrent # Torrent client
+    pkgs.signal-desktop # Encrypted messenger
 
     # --- System & Custom Utilities ---
     pkgs.nautilus # GNOME file manager
