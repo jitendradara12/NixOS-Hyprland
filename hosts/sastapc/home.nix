@@ -34,6 +34,7 @@
 
     # --- Applications & Media ---
     pkgs.filezilla # FTP/SFTP client
+
     pkgs.gimp # Image editor
     pkgs.obs-studio # Screen recorder/streamer
     pkgs.qbittorrent # Torrent client
