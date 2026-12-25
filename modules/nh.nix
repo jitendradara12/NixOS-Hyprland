@@ -1,18 +1,16 @@
-# ==================================================
-#  KoolDots (2026)
-#  Project URL: https://github.com/LinuxBeginnings
-#  License: GNU GPLv3
-#  SPDX-License-Identifier: GPL-3.0-or-later
-# ==================================================
-{ pkgs, ... }:
+{
+  pkgs,
+  username,
+  ...
+}:
 {
   programs.nh = {
     enable = true;
     clean = {
-      enable = false;
-      extraArgs = "--keep-since 7d --keep 5";
+      enable = true;
+      extraArgs = "--keep-since 7d --keep 3";
     };
-    flake = "/home/$USER/NixOS-Hyprland";
+    flake = "/home/${username}/NixOS-Hyprland";
   };
 
   environment.systemPackages = with pkgs; [

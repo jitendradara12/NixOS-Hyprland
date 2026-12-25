@@ -97,14 +97,10 @@ in {
   imports = [
     ./hardware.nix
     ./users.nix
-    ./packages-fonts.nix
-    ../../modules/amd-drivers.nix
-    ../../modules/nvidia-drivers.nix
-    ../../modules/nvidia-prime-drivers.nix
     ../../modules/intel-drivers.nix
-    ../../modules/vm-guest-services.nix
-    ../../modules/local-hardware-clock.nix
   ];
+
+  nixpkgs.config.allowUnfree = true;
 
   # BOOT Loader Settings (GRUB EFI mode)
   boot = {
@@ -125,18 +121,9 @@ in {
       options snd_sof_intel_hda_generic hda_model=sony-nomic
     '';
 
-    initrd = {
-      availableKernelModules = [
-        "xhci_pci"
-        "thunderbolt"
-        "nvme"
-        "usb_storage"
-        "sd_mod"
-      ];
-      kernelModules = [];
-    };
+    initrd.kernelModules = [];
 
-    # Disable systemd-boot
+    # Disable systemd-boot (96M ESP is too tight for NixOS kernels; keep kernels on /boot)
     loader.systemd-boot.enable = false;
 
     # Enable GRUB in EFI mode
@@ -147,12 +134,12 @@ in {
       useOSProber = true; # Detect Windows & Fedora
       configurationName = "${host}";
       extraEntries = ''
-        menuentry "Fedora Linux (Btrfs subvol=root)" --class fedora --class gnu-linux --class gnu --class os {
+        menuentry "Fedora Linux" --class fedora --class gnu-linux --class gnu --class os {
           insmod part_gpt
-          insmod btrfs
-          search --no-floppy --fs-uuid --set=root a40abff3-854e-46d5-9b8c-19a81af460db
-          linux /vmlinuz-7.1.3-200.fc44.x86_64 root=UUID=53bfa245-93cc-4980-b479-c59dda505bbe rootflags=subvol=root ro quiet
-          initrd /initramfs-7.1.3-200.fc44.x86_64.img
+          insmod fat
+          insmod chain
+          search --no-floppy --fs-uuid --set=root A03F-DE7A
+          chainloader /EFI/fedora/grubx64.efi
         }
       '';
     };
@@ -164,11 +151,8 @@ in {
 
     loader.timeout = 5;
 
-    # Make /tmp a tmpfs
-    tmp = {
-      useTmpfs = false;
-      tmpfsSize = "30%";
-    };
+    # Keep /tmp on disk (7.5 GiB RAM is too tight for a large tmpfs)
+    tmp.useTmpfs = false;
 
     # Appimage Support
     binfmt.registrations.appimage = {
@@ -183,15 +167,8 @@ in {
     plymouth.enable = true;
   };
 
-  # Driver options (Enable Intel for Intel Iris Xe integrated graphics)
-  drivers = {
-    amdgpu.enable = false;
-    intel.enable = true;
-    nvidia.enable = false;
-    nvidia-prime.enable = false;
-  };
-  vm.guest-services.enable = false;
-  local.hardware-clock.enable = false;
+  # Intel Iris Xe integrated graphics
+  drivers.intel.enable = true;
 
   # Networking
   networking = {
@@ -200,8 +177,7 @@ in {
     timeServers = options.networking.timeServers.default ++ ["pool.ntp.org"];
   };
 
-  # Set your time zone automatically based on IP location
-  services.automatic-timezoned.enable = true;
+  time.timeZone = "Asia/Kolkata";
 
   # Select internationalisation properties.
   i18n.defaultLocale = "en_US.UTF-8";
@@ -229,11 +205,11 @@ in {
     };
 
     # Enable SDDM display manager
+    displayManager.defaultSession = "hyprland-uwsm";
     displayManager.sddm = {
       enable = true;
       wayland.enable = true;
     };
-    displayManager.ly.enable = lib.mkForce false;
 
     smartd = {
       enable = false;
@@ -335,10 +311,16 @@ in {
 
     libinput.enable = true;
 
-    rpcbind.enable = true;
+    rpcbind.enable = false;
     nfs.server.enable = false;
 
-    openssh.enable = true;
+    openssh = {
+      enable = true;
+      settings = {
+        PasswordAuthentication = false;
+        KbdInteractiveAuthentication = false;
+      };
+    };
     flatpak.enable = true;
 
     blueman.enable = true;
@@ -348,12 +330,19 @@ in {
 
     gnome.gnome-keyring.enable = true;
 
-    # Enable PostgreSQL database service
-    postgresql = {
-      enable = true;
-      package = pkgs.postgresql_16;
+    journald.settings.Journal = {
+      SystemMaxUse = "200M";
+      RuntimeMaxUse = "50M";
     };
+
+    # Enable PostgreSQL per-project via devShell/nix shell instead of always-on at boot.
+    postgresql.enable = false;
   };
+
+  # Avoid blocking graphical.target ~4.25s on network-online.target
+  systemd.services.NetworkManager-wait-online.enable = false;
+  # No WWAN/cellular hardware
+  systemd.services.ModemManager.enable = false;
 
   systemd.services.flatpak-repo = {
     path = [pkgs.flatpak];
@@ -371,10 +360,7 @@ in {
     algorithm = "zstd"; # best compression ratio/speed balance
   };
 
-  powerManagement = {
-    enable = true;
-    cpuFreqGovernor = "schedutil";
-  };
+  powerManagement.enable = true;
 
   # Bluetooth
   hardware = {
@@ -410,11 +396,15 @@ in {
         }
       });
 
-      // Allow wheel group to mount system and external drives via udisks2 (Windows/Fedora drives in Nautilus)
+      // Allow wheel group to mount/unmount Windows/Fedora drives in Nautilus
       polkit.addRule(function(action, subject) {
         if (
           subject.isInGroup("wheel")
-            && action.id.indexOf("org.freedesktop.udisks2.") === 0
+            && (
+              action.id == "org.freedesktop.udisks2.filesystem-mount" ||
+              action.id == "org.freedesktop.udisks2.filesystem-mount-system" ||
+              action.id == "org.freedesktop.udisks2.filesystem-unmount-others"
+            )
         )
         {
           return polkit.Result.YES;
@@ -438,7 +428,7 @@ in {
 
     # Authentication management.
     auth sufficient ${pkgs.linux-pam}/lib/security/pam_unix.so likeauth nullok try_first_pass
-    auth sufficient ${pkgs.fprintd}/lib/security/pam_fprintd.so
+    auth sufficient ${config.services.fprintd.package}/lib/security/pam_fprintd.so
     auth include login
 
     # Password management.
@@ -457,41 +447,33 @@ in {
 
   # Nix configuration
   nix = {
+    daemonCPUSchedPolicy = "idle";
+    daemonIOSchedClass = "idle";
     settings = {
-      auto-optimise-store = true;
+      auto-optimise-store = false;
+      keep-derivations = false;
+      min-free = 5 * 1024 * 1024 * 1024;
+      max-free = 15 * 1024 * 1024 * 1024;
+      download-buffer-size = 64 * 1024 * 1024;
+      connect-timeout = 5;
       experimental-features = [
         "nix-command"
         "flakes"
       ];
-      # Limit parallel build resources to prevent RAM exhaustion and system crashes
-      cores = 4; # Use 4 cores per build job (fulfills >= 4 cores requirement without overwhelming 8GB RAM)
-      max-jobs = 1; # Build 1 package at a time to prevent concurrent heavy C++/Rust compilations
+      # 1 job at a time prevents OOM on 7.5 GiB RAM; all 8 threads keep single builds fast
+      cores = 8;
+      max-jobs = 1;
 
       substituters = [
         "https://cache.nixos.org?priority=10"
         "https://nix-community.cachix.org"
-        "https://hyprland.cachix.org"
-        "https://ags.cachix.org"
-        "https://catppuccin.cachix.org"
         "https://cache.numtide.com"
       ];
       trusted-public-keys = [
         "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
-        "hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc="
-        "ags.cachix.org-1:vuB2I3WFuTxn8KDRWYbPMC+FZELzyDH57wYUx438e6o="
-        "catppuccin.cachix.org-1:noG/4HkbhJb+lUAdKrph6LaozJvAeEEZj4N732IysmU="
         "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
       ];
-    };
-    gc = {
-      automatic = true;
-      dates = "weekly";
-      options = "--delete-older-than 7d";
-    };
-    optimise = {
-      automatic = true;
-      dates = ["weekly"];
     };
   };
 

@@ -1,4 +1,0 @@
-{
-  host = "sastapc";
-  username = "sastauser";
-}

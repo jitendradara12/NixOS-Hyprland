@@ -1,6 +1,7 @@
-{ pkgs, lib, ... }:
+{ pkgs, ... }:
 {
-  # Install neovim and required dependencies
+  # Core Neovim deps + daily-driver LSPs; keep heavy language toolchains
+  # (rust, clang/c++, zig, .NET/marksman, go, android) in per-project devShells.
   home.packages = with pkgs; [
     neovim
     ripgrep
@@ -15,31 +16,10 @@
     vscode-langservers-extracted
     pyright
     lua-language-server
-    zls
-    marksman
-    clang-tools
-    prettierd
+    prettier
     stylua
     shfmt
-    nixpkgs-fmt
-    figlet
-    toilet
-    # Language servers and tools
     nodejs
-    # For treesitter
     tree-sitter
   ];
-
-  # Link the user's actual nvim config from the repository
-  # Assumes the config lives in the repo at .config/nvim relative to the flake root
-  # xdg.configFile."nvim" = {
-  #   source = ../.. + "/.config/nvim";
-  #   recursive = true;
-  # };
-
-  # Ensure neovim is the default editor
-  home.sessionVariables = {
-    EDITOR = "nvim";
-    VISUAL = "nvim";
-  };
 }

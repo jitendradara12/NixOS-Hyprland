@@ -2,7 +2,6 @@
 {
   imports = [
     ./terminals/tmux.nix
-    #./terminals/ghostty.nix
     ./editors/nvim.nix
     ./editors/micro.nix
     ./editors/nano.nix
@@ -12,12 +11,7 @@
     ./cli/eza.nix
     ./cli/fzf.nix
     ./cli/git.nix
-    # ./cli/htop.nix
     ./cli/tealdeer.nix
     ./yazi
-    ./overview.nix
-    #experimenting with getting dark to work
-    # If set here it will break KoolDots theming
-    # ./gtk.nix 
   ];
 }
