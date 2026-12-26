@@ -20,6 +20,20 @@ let
         mkdir -p $out/bin
         ln -s ${opencode2Pkg}/bin/opencode2 $out/bin/opencode
       '';
+  # Wrap prebuilt quickshell with qt5compat so qs-hyprview can import Qt5Compat.GraphicalEffects
+  quickshellPkg = pkgs.symlinkJoin {
+    name = "quickshell-with-qt5compat-${pkgs.quickshell.version}";
+    paths = [ pkgs.quickshell ];
+    nativeBuildInputs = [ pkgs.makeWrapper ];
+    postBuild = ''
+      for bin in qs quickshell; do
+        rm "$out/bin/$bin"
+        makeWrapper "${pkgs.quickshell}/bin/$bin" "$out/bin/$bin" \
+          --prefix NIXPKGS_QT6_QML_IMPORT_PATH : "${pkgs.kdePackages.qt5compat}/${pkgs.kdePackages.qtbase.qtQmlPrefix}"
+      done
+    '';
+    meta = pkgs.quickshell.meta;
+  };
 in
 {
   services.power-profiles-daemon.enable = true;
@@ -96,7 +110,7 @@ in
 
     # Hyprland / Wayland shell
     awww
-    quickshell
+    quickshellPkg
     waybar
     hypridle
     hyprpolkitagent
@@ -109,7 +123,15 @@ in
     mesa
     nwg-displays
     nwg-look
-    waypaper
+    # Upstream waypaper 2.8 leaves __version__ = "2.7" in __main__.py, failing pythonMetadataCheckPhase.
+    (waypaper.overrideAttrs (old: {
+      postPatch =
+        (old.postPatch or "")
+        + lib.optionalString (old.version == "2.8") ''
+          substituteInPlace waypaper/__main__.py \
+            --replace-fail '__version__ = "2.7"' '__version__ = "2.8"'
+        '';
+    }))
     rofi
     swaynotificationcenter
     wlogout
@@ -141,6 +163,7 @@ in
     yt-dlp
 
     # Desktop apps & theming
+    google-chrome
     kitty
     telegram-desktop
     file-roller
@@ -157,12 +180,15 @@ in
 
     # Core CLI utilities
     alejandra
+    android-tools
     appimage-run
     bandwhich
     bc
     brightnessctl
     btop
     btrfs-progs # Needed if mounting Fedora Btrfs from NixOS
+    clang
+    cmatrix
     curl
     cyme
     distrobox
@@ -171,8 +197,10 @@ in
     fastfetch
     fd
     findutils
+    gcc
     glib
     gping
+    htop
     imagemagick
     inxi
     intel-gpu-tools
@@ -181,6 +209,7 @@ in
     lazydocker
     lazygit
     lm_sensors
+    lua
     mcat
     ncdu
     nh

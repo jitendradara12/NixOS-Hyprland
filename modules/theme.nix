@@ -1,5 +1,11 @@
 { pkgs, ... }:
 {
+  catppuccin = {
+    enable = true;
+    autoEnable = true;
+    cache.enable = true;
+  };
+
   environment.systemPackages = with pkgs; [
     adwaita-icon-theme
     papirus-icon-theme

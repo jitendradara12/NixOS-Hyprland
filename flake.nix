@@ -25,6 +25,11 @@
       url = "github:numtide/llm-agents.nix";
       # Keep unfollowed so builds hit https://cache.numtide.com.
     };
+
+    catppuccin = {
+      url = "github:catppuccin/nix";
+      # Keep unfollowed so GRUB/SDDM/Plymouth/TTY themes hit https://catppuccin.cachix.org.
+    };
   };
 
   outputs =
@@ -56,6 +61,7 @@
           ./modules/theme.nix
           ./modules/nh.nix
           ./modules/goodix/default.nix
+          inputs.catppuccin.nixosModules.catppuccin
           inputs.home-manager.nixosModules.home-manager
           (
             { pkgs, ... }:

@@ -5,12 +5,13 @@
 }:
 
 {
-  # Daily desktop/user apps. Heavy dev toolchains (rust, clang, gdb, go, jdk,
-  # androidsdk, gcloud, ruby, hugo, protobuf, pandoc, mercurial, django) belong
+  # Daily desktop/user apps. Heavy dev toolchains (rust, gdb, go, jdk,
+  # androidsdk, gcloud, ruby, protobuf, pandoc, mercurial, django) belong
   # in per-project flake.nix + .envrc (nix-direnv) devShells.
   home.packages = with pkgs; [
     gh
     git-filter-repo
+    hugo
 
     # Extra Hyprland / Wayland helpers
     hyprsunset
@@ -23,18 +24,6 @@
     signal-desktop
     nautilus
   ];
-
-  programs.starship = {
-    enable = true;
-    enableZshIntegration = true;
-    settings = {
-      add_newline = false;
-      character = {
-        success_symbol = "[❯](purple)";
-        error_symbol = "[❯](red)";
-      };
-    };
-  };
 
   programs.zoxide = {
     enable = true;
@@ -67,6 +56,31 @@
     };
 
     initContent = ''
+      # Minimal apple prompt with vcs_info (no oh-my-zsh overhead)
+      function toon {
+        echo -n ""
+      }
+
+      autoload -Uz vcs_info add-zsh-hook
+      zstyle ':vcs_info:*' check-for-changes true
+      zstyle ':vcs_info:*' unstagedstr '%F{red}*'
+      zstyle ':vcs_info:*' stagedstr '%F{yellow}+'
+      zstyle ':vcs_info:*' actionformats '%F{5}[%F{2}%b%F{3}|%F{1}%a%c%u%F{5}]%f '
+      zstyle ':vcs_info:*' formats '%F{5}[%F{2}%b%c%u%F{5}]%f '
+      zstyle ':vcs_info:svn:*' branchformat '%b'
+      zstyle ':vcs_info:svn:*' actionformats '%F{5}[%F{2}%b%F{1}:%F{3}%i%F{3}|%F{1}%a%c%u%F{5}]%f '
+      zstyle ':vcs_info:svn:*' formats '%F{5}[%F{2}%b%F{1}:%F{3}%i%c%u%F{5}]%f '
+      zstyle ':vcs_info:*' enable git cvs svn
+
+      theme_precmd () {
+        vcs_info
+      }
+
+      setopt prompt_subst
+      PROMPT='%F{magenta}$(toon)%f %~/ ''${vcs_info_msg_0_}%f'
+
+      add-zsh-hook precmd theme_precmd
+
       # Source custom zshrc from Hyprland-Dots
       if [ -f "${config.home.homeDirectory}/Hyprland-Dots/config/zshrc" ]; then
         source "${config.home.homeDirectory}/Hyprland-Dots/config/zshrc"
