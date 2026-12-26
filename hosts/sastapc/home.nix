@@ -6,12 +6,19 @@
 
 {
   # Daily desktop/user apps. Heavy dev toolchains (rust, gdb, go, jdk,
-  # androidsdk, gcloud, ruby, protobuf, pandoc, mercurial, django) belong
+  # androidsdk, gcloud, ruby, protobuf, pandoc, mercurial) belong
   # in per-project flake.nix + .envrc (nix-direnv) devShells.
   home.packages = with pkgs; [
     gh
     git-filter-repo
     hugo
+    (python3.withPackages (
+      ps: with ps; [
+        django
+        pip
+        black
+      ]
+    ))
 
     # Extra Hyprland / Wayland helpers
     hyprsunset
