@@ -1,4 +1,4 @@
-{ ... }:
+{ pkgs, ... }:
 {
   programs.git = {
     enable = true;
@@ -10,7 +10,17 @@
         email = "93462792+jitendradara12@users.noreply.github.com";
       };
       push.default = "simple";
-      credential.helper = "cache --timeout=7200";
+      credential = {
+        helper = "cache --timeout=7200";
+        "https://github.com".helper = [
+          ""
+          "!${pkgs.gh}/bin/gh auth git-credential"
+        ];
+        "https://gist.github.com".helper = [
+          ""
+          "!${pkgs.gh}/bin/gh auth git-credential"
+        ];
+      };
       init.defaultBranch = "main";
       log.decorate = "full";
       log.date = "iso";

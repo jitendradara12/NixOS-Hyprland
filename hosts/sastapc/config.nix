@@ -420,13 +420,16 @@ in {
   # Disable PAM fprint for hyprlock so its native parallel fingerprint auth works
   security.pam.services.hyprlock.fprintAuth = lib.mkForce false;
   # Custom PAM configuration for SDDM to swap password and fingerprint order
-  # This allows pressing Enter on an empty password to activate fingerprint,
-  # or typing a password and pressing Enter to login instantly without a 30s delay.
+  # while still capturing PAM_AUTHTOK for gnome-keyring on password logins.
+  # Empty password + Enter falls through to fingerprint; password + Enter logs in
+  # and unlocks login.keyring automatically.
   security.pam.services.sddm.text = ''
     # Account management.
     account include login
 
     # Authentication management.
+    auth optional ${pkgs.linux-pam}/lib/security/pam_unix.so likeauth nullok
+    auth optional ${pkgs.gnome-keyring}/lib/security/pam_gnome_keyring.so
     auth sufficient ${pkgs.linux-pam}/lib/security/pam_unix.so likeauth nullok try_first_pass
     auth sufficient ${config.services.fprintd.package}/lib/security/pam_fprintd.so
     auth include login
